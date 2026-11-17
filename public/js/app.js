@@ -296,7 +296,7 @@ window.deleteProduct = function(id) {
 window.restockProduct = function(id) {
     const prod = products.find(p => p.id === id);
     if (prod) {
-        prod.stock += 5;
+        prod.stock += 1;
         saveState();
         renderProducts();
         renderAdminTables();
