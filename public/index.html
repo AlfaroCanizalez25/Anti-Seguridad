@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HyperWorld | Tienda de Hardware y Consolas</title>
+    <title>Vegapunk-Systems | Tienda de Hardware y Consolas</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
     <!-- Barra de Navegación -->
     <header class="navbar">
         <div class="nav-brand">
-            <a href="index.html">Hyper<span>World</span></a>
+            <a href="index.html">Vegapunk<span>Systems</span></a>
         </div>
 
         <!-- Buscador (Preparado para pruebas de SQLi / XSS) -->
@@ -20,21 +20,22 @@
             <button type="submit">Buscar</button>
         </form>
 
-        <!-- Controles de Rol y Navegación -->
+        <!-- Controles de Autenticación (Sin selector manual de rol) -->
         <div class="nav-actions">
-            <select id="roleSelector" class="role-select" title="Simulador de vista por rol">
-                <option value="publico">Vista: Público</option>
-                <option value="comprador">Rol: Comprador</option>
-                <option value="vendedor">Rol: Vendedor</option>
-                <option value="admin">Rol: Administrador</option>
-            </select>
+            <!-- Etiqueta que muestra quién inició sesión y su rol -->
+            <span id="userBadge" class="btn-outline hidden" style="pointer-events: none; border-color: transparent;"></span>
 
-            <button id="cartBtn" class="btn-secondary">
+            <!-- Carrito exclusivo para Compradores autenticados y Admin -->
+            <button id="cartBtn" class="btn-secondary hidden">
                 Carrito (<span id="cartCount">0</span>)
             </button>
 
+            <!-- Botones para visitantes públicos -->
             <a href="login.html" id="loginLink" class="btn-primary">Iniciar Sesión</a>
             <a href="register.html" id="registerLink" class="btn-outline">Registro</a>
+
+            <!-- Botón para cerrar sesión -->
+            <button id="logoutBtn" class="btn-danger hidden">Cerrar Sesión</button>
         </div>
     </header>
 
@@ -58,26 +59,26 @@
                 <button class="filter-btn" data-category="PC Armadas">PC Armadas</button>
                 <button class="filter-btn" data-category="Gráficas">Tarjetas Gráficas</button>
                 <button class="filter-btn" data-category="CPU">Procesadores (CPU)</button>
-                <button class="filter-btn" data-category="Consolas">PS5 & Xbox</button>
+                <button class="filter-btn" data-category="Consolas">Consolas</button>
                 <button class="filter-btn" data-category="Almacenamiento">SSD & NVMe</button>
             </div>
 
             <!-- Grid de Productos -->
             <div id="productGrid" class="product-grid">
-                <!-- Se llena dinámicamente desde app.js -->
+                <!-- Se llena dinámicamente desde el backend MySQL -->
             </div>
         </section>
 
         <!-- ==========================================
-             SECCIÓN 2: VISTA DE VENDEDOR (CARGA)
+             SECCIÓN 2: VISTA DE VENDEDOR (SOLO KIKUCHI, DANNY, PACHECO Y ADMIN)
              ========================================== -->
         <section id="viewVendedor" class="panel-section hidden">
             <div class="section-header">
                 <h2>Panel de Vendedor — Cargar Nuevo Producto</h2>
-                <p>Registra nuevos componentes o consolas en el inventario de la tienda.</p>
+                <p>Registra nuevos componentes o consolas subiendo la imagen directamente al servidor.</p>
             </div>
 
-            <form id="sellerProductForm" class="card-form">
+            <form id="sellerProductForm" class="card-form" enctype="multipart/form-data">
                 <div class="form-row">
                     <div class="form-group">
                         <label for="prodNombre">Nombre del Producto</label>
@@ -89,8 +90,8 @@
                             <option value="PC Armadas">PC Armadas</option>
                             <option value="Gráficas">Tarjetas Gráficas</option>
                             <option value="CPU">Procesadores (CPU)</option>
-                            <option value="Consolas">PS5 & Xbox</option>
-                            <option value="Almacenamiento">SSD & NVMe</option>
+                            <option value="Consolas">Consolas</option>
+                            <option value="Almacenamiento">Almacenamiento</option>
                         </select>
                     </div>
                 </div>
@@ -110,8 +111,8 @@
                         <input type="number" id="prodStock" name="stock" min="0" placeholder="10" required>
                     </div>
                     <div class="form-group">
-                        <label for="prodImagen">URL de Imagen</label>
-                        <input type="text" id="prodImagen" name="imagen" placeholder="https://..." required>
+                        <label for="prodImagen">Imagen del Producto (Archivo local)</label>
+                        <input type="file" id="prodImagen" name="imagen" accept="image/*" required>
                     </div>
                 </div>
 
@@ -120,19 +121,36 @@
         </section>
 
         <!-- ==========================================
-             SECCIÓN 3: VISTA DE ADMINISTRADOR (CRUD)
+             SECCIÓN 3: VISTA DE ADMINISTRADOR (SOLO LUIS)
              ========================================== -->
         <section id="viewAdmin" class="panel-section hidden">
             <div class="section-header">
                 <h2>Panel de Administrador — Gestión Total (CRUD)</h2>
-                <p>Control de inventario de productos y administración de cuentas de usuario.</p>
+                <p>Control exclusivo de inventario de productos y administración de cuentas de usuario.</p>
             </div>
 
             <!-- CRUD de Productos -->
             <div class="admin-block">
                 <div class="block-header">
-                    <h3>Inventario de Productos</h3>
+                    <h3>Inventario de Productos (CRUD)</h3>
                 </div>
+
+                <!-- Formulario rápido para editar un producto existente -->
+                <form id="adminProductForm" class="inline-form hidden" style="margin-bottom: 15px;">
+                    <input type="hidden" id="editProdId">
+                    <input type="text" id="editProdNombre" placeholder="Nombre del producto" required>
+                    <select id="editProdCategoria" required>
+                        <option value="PC Armadas">PC Armadas</option>
+                        <option value="Gráficas">Tarjetas Gráficas</option>
+                        <option value="CPU">Procesadores (CPU)</option>
+                        <option value="Consolas">Consolas</option>
+                        <option value="Almacenamiento">Almacenamiento</option>
+                    </select>
+                    <input type="number" id="editProdPrecio" step="0.01" placeholder="Precio" required>
+                    <input type="number" id="editProdStock" placeholder="Stock" required>
+                    <button type="submit" class="btn-primary">Guardar Cambios</button>
+                </form>
+
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead>
@@ -146,7 +164,7 @@
                             </tr>
                         </thead>
                         <tbody id="adminProductsTable">
-                            <!-- Dinámico -->
+                            <!-- Dinámico desde MySQL -->
                         </tbody>
                     </table>
                 </div>
@@ -155,14 +173,14 @@
             <!-- CRUD de Usuarios -->
             <div class="admin-block">
                 <div class="block-header">
-                    <h3>Gestión de Usuarios</h3>
+                    <h3>Gestión de Usuarios (CRUD)</h3>
                 </div>
 
                 <form id="adminUserForm" class="inline-form">
                     <input type="hidden" id="editUserId">
                     <input type="text" id="adminUsername" placeholder="Nombre de usuario" required>
-                    <input type="email" id="adminEmail" placeholder="correo@ejemplo.com" required>
-                    <input type="text" id="adminPassword" placeholder="Contraseña" required>
+                    <input type="email" id="adminEmail" placeholder="usuario@gmail.com" required>
+                    <input type="text" id="adminPassword" placeholder="Contraseña">
                     <select id="adminUserRole" required>
                         <option value="comprador">Comprador</option>
                         <option value="vendedor">Vendedor</option>
@@ -183,7 +201,7 @@
                             </tr>
                         </thead>
                         <tbody id="adminUsersTable">
-                            <!-- Dinámico -->
+                            <!-- Dinámico desde MySQL -->
                         </tbody>
                     </table>
                 </div>

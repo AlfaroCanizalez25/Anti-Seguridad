@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Crear Cuenta | HardWareLab</title>
+    <title>Crear Cuenta | VegapunkSystems</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
     <header class="navbar">
         <div class="nav-brand">
-            <a href="index.html">HardWare<span>Lab</span></a>
+            <a href="index.html">Vegapunk<span>Systems</span></a>
         </div>
         <div class="nav-actions">
             <a href="index.html" class="btn-outline">Volver al Catálogo</a>
@@ -20,17 +20,18 @@
     <main class="auth-wrapper">
         <div class="auth-card">
             <h2>Registro de Usuario</h2>
-            <p class="auth-subtitle">Crea una cuenta para comprar hardware o gestionar productos</p>
+            <p class="auth-subtitle">Crea tu cuenta de cliente con tu correo oficial @gmail.com</p>
 
-            <form id="registerForm" action="/api/register" method="POST">
+            <!-- Formulario de Registro -->
+            <form id="registerForm">
                 <div class="form-group">
-                    <label for="regUsername">Nombre de Usuario</label>
-                    <input type="text" id="regUsername" name="username" placeholder="Ej. luis_gamer" required>
+                    <label for="regUsername">Nombre Completo o Usuario</label>
+                    <input type="text" id="regUsername" name="username" placeholder="Ej. Miguel Serrano" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="regEmail">Correo Electrónico</label>
-                    <input type="email" id="regEmail" name="email" placeholder="luis@correo.com" required>
+                    <label for="regEmail">Correo Electrónico (Solo @gmail.com)</label>
+                    <input type="email" id="regEmail" name="email" placeholder="tu_correo@gmail.com" required>
                 </div>
 
                 <div class="form-group">
@@ -38,17 +39,18 @@
                     <input type="password" id="regPassword" name="password" placeholder="••••••••" required>
                 </div>
 
-                <div class="form-group">
-                    <label for="regRol">Tipo de Cuenta (Rol)</label>
-                    <select id="regRol" name="rol">
-                        <option value="comprador">Comprador (Cliente)</option>
-                        <option value="vendedor">Vendedor (Proveedor)</option>
-                    </select>
-                </div>
-
                 <div id="registerFeedback" class="feedback-msg hidden"></div>
 
-                <button type="submit" class="btn-primary full-width">Registrar Cuenta</button>
+                <button type="submit" class="btn-primary full-width">Enviar Código a mi Gmail</button>
+            </form>
+
+            <!-- Formulario de Verificación de Código -->
+            <form id="verifyForm" class="hidden" style="margin-top: 20px;">
+                <div class="form-group">
+                    <label for="verifyCodeInput">Código de Verificación (6 dígitos)</label>
+                    <input type="text" id="verifyCodeInput" maxlength="6" placeholder="Ej. 482910" required>
+                </div>
+                <button type="submit" class="btn-primary full-width">Verificar y Activar Cuenta</button>
             </form>
 
             <p class="auth-footer">
