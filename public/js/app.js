@@ -1,101 +1,105 @@
 // ==========================================
-// 1. DATOS INICIALES (Catálogo de Hardware y Usuarios)
+// 1. ESTADO GLOBAL Y SESIÓN AUTENTICADA
 // ==========================================
-const defaultProducts = [
-    {
-        id: 1,
-        nombre: "PC Gamer Titan — Ryzen 7 + RTX 4070 Super",
-        categoria: "PC Armadas",
-        descripcion: "Equipo completo armado: Ryzen 7 7800X3D, RTX 4070 Super 12GB, 32GB RAM DDR5 6000MHz, 1TB NVMe Gen4 y fuente 750W 80+ Gold.",
-        precio: 1699.99,
-        stock: 5,
-        imagen: "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=700&q=80"
-    },
-    {
-        id: 2,
-        nombre: "PC Workstation & Gaming — Core i5 + RTX 4060",
-        categoria: "PC Armadas",
-        descripcion: "Intel Core i5-13400F, NVIDIA RTX 4060 8GB, 16GB RAM DDR4, SSD NVMe 1TB, gabinete ATX con flujo de aire optimizado.",
-        precio: 949.99,
-        stock: 8,
-        imagen: "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=700&q=80"
-    },
-    {
-        id: 3,
-        nombre: "NVIDIA GeForce RTX 4080 Super 16GB GDDR6X",
-        categoria: "Gráficas",
-        descripcion: "Tarjeta gráfica de triple ventilador con soporte para DLSS 3, Ray Tracing avanzado y salidas HDMI 2.1 / DisplayPort 1.4a.",
-        precio: 1049.00,
-        stock: 4,
-        imagen: "https://images.unsplash.com/photo-1591488320449-011701bb6704?auto=format&fit=crop&w=700&q=80"
-    },
-    {
-        id: 4,
-        nombre: "AMD Ryzen 7 7800X3D (Socket AM5)",
-        categoria: "CPU",
-        descripcion: "Procesador de 8 núcleos y 16 hilos con tecnología 3D V-Cache de 96MB, frecuencia boost de hasta 5.0 GHz.",
-        precio: 399.99,
-        stock: 12,
-        imagen: "https://images.unsplash.com/photo-1555617981-dac3880eac6e?auto=format&fit=crop&w=700&q=80"
-    },
-    {
-        id: 5,
-        nombre: "Sony PlayStation 5 Slim (Edición con Lector)",
-        categoria: "Consolas",
-        descripcion: "Consola PS5 con 1TB SSD ultra rápido, mando inalámbrico DualSense incluido, salida 4K a 120Hz.",
-        precio: 499.99,
-        stock: 10,
-        imagen: "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=700&q=80"
-    },
-    {
-        id: 6,
-        nombre: "Microsoft Xbox Series X 1TB — Negro",
-        categoria: "Consolas",
-        descripcion: "12 Teraflops de potencia gráfica, 1TB SSD personalizado, soporte 4K nativo a 120 FPS y mando inalámbrico Xbox.",
-        precio: 489.99,
-        stock: 7,
-        imagen: "https://images.unsplash.com/photo-1621259182978-fbf93132d53d?auto=format&fit=crop&w=700&q=80"
-    },
-    {
-        id: 7,
-        nombre: "Samsung 990 PRO 2TB NVMe M.2 PCIe 4.0",
-        categoria: "Almacenamiento",
-        descripcion: "Unidad de estado sólido M.2 NVMe con velocidades de lectura de hasta 7,450 MB/s y escritura de 6,900 MB/s.",
-        precio: 179.99,
-        stock: 18,
-        imagen: "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=700&q=80"
-    },
-    {
-        id: 8,
-        nombre: "SSD Kingston A400 960GB SATA III 2.5\"",
-        categoria: "Almacenamiento",
-        descripcion: "Unidad SSD SATA 2.5 pulgadas ideal para actualizar laptops o almacenamiento secundario de juegos.",
-        precio: 64.99,
-        stock: 25,
-        imagen: "https://images.unsplash.com/photo-1531492746076-161ca9bcad58?auto=format&fit=crop&w=700&q=80"
-    }
-];
-
-const defaultUsers = [
-    { id: 1, username: "admin", email: "admin@hardwarelab.local", rol: "administrador" },
-    { id: 2, username: "vendedor_pro", email: "ventas@hardwarelab.local", rol: "vendedor" },
-    { id: 3, username: "cliente_demo", email: "cliente@hardwarelab.local", rol: "comprador" }
-];
-
-// Cargar estado desde localStorage (mientras se conecta el backend Express + MySQL)
-let products = JSON.parse(localStorage.getItem("hw_products")) || defaultProducts;
-let users = JSON.parse(localStorage.getItem("hw_users")) || defaultUsers;
+let products = [];
+let users = [];
 let cart = JSON.parse(localStorage.getItem("hw_cart")) || [];
 let currentCategory = "Todos";
+let pendingVerificationEmail = "";
 
-function saveState() {
-    localStorage.setItem("hw_products", JSON.stringify(products));
-    localStorage.setItem("hw_users", JSON.stringify(users));
+function getActiveUser() {
+    return JSON.parse(localStorage.getItem("hw_active_user") || "null");
+}
+
+function saveCart() {
     localStorage.setItem("hw_cart", JSON.stringify(cart));
 }
 
+// Control estricto de vistas según el usuario que inició sesión
+function enforceRoleAccess() {
+    const activeUser = getActiveUser();
+    const viewVendedor = document.getElementById("viewVendedor");
+    const viewAdmin = document.getElementById("viewAdmin");
+    const cartBtn = document.getElementById("cartBtn");
+    const loginLink = document.getElementById("loginLink");
+    const registerLink = document.getElementById("registerLink");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const userBadge = document.getElementById("userBadge");
+
+    // Ocultar paneles restringidos por defecto (Vista Público)
+    if (viewVendedor) viewVendedor.classList.add("hidden");
+    if (viewAdmin) viewAdmin.classList.add("hidden");
+    if (cartBtn) cartBtn.classList.add("hidden");
+
+    if (!activeUser) {
+        // MODO PÚBLICO (Sin sesión: Catedrático o visitante)
+        if (loginLink) loginLink.classList.remove("hidden");
+        if (registerLink) registerLink.classList.remove("hidden");
+        if (logoutBtn) logoutBtn.classList.add("hidden");
+        if (userBadge) userBadge.classList.add("hidden");
+        return;
+    }
+
+    // USUARIO AUTENTICADO
+    if (loginLink) loginLink.classList.add("hidden");
+    if (registerLink) registerLink.classList.add("hidden");
+    if (logoutBtn) logoutBtn.classList.remove("hidden");
+
+    const rol = (activeUser.rol || "comprador").toLowerCase();
+    if (userBadge) {
+        userBadge.classList.remove("hidden");
+        userBadge.textContent = `${activeUser.username} (${rol.toUpperCase()})`;
+    }
+
+    if (rol === "comprador") {
+        // Comprador: Puede usar el carrito y generar facturas
+        if (cartBtn) cartBtn.classList.remove("hidden");
+    } else if (rol === "vendedor") {
+        // Vendedor (Kikuchi, Danny, Pacheco): Ve panel de carga de productos y catálogo
+        if (viewVendedor) viewVendedor.classList.remove("hidden");
+    } else if (rol === "administrador" || rol === "admin") {
+        // Administrador (Luis): Ve CRUD total, panel de vendedor y carrito
+        if (viewAdmin) viewAdmin.classList.remove("hidden");
+        if (viewVendedor) viewVendedor.classList.remove("hidden");
+        if (cartBtn) cartBtn.classList.remove("hidden");
+        loadUsers();
+    }
+}
+
+// Cargar productos desde MySQL
+async function loadProducts(searchQuery = "") {
+    try {
+        const url = searchQuery
+            ? `/api/productos?buscar=${encodeURIComponent(searchQuery)}`
+            : `/api/productos`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Error al obtener productos");
+        products = await res.json();
+        renderProducts(
+            currentCategory === "Todos" || searchQuery
+                ? products
+                : products.filter(p => p.categoria === currentCategory)
+        );
+        renderAdminTables();
+    } catch (err) {
+        console.error("Error cargando catálogo desde el backend:", err);
+    }
+}
+
+// Cargar usuarios desde MySQL (Solo cuando entra el Administrador)
+async function loadUsers() {
+    try {
+        const res = await fetch("/api/usuarios");
+        if (!res.ok) throw new Error("Error al obtener usuarios");
+        users = await res.json();
+        renderAdminTables();
+    } catch (err) {
+        console.error("Error cargando usuarios desde el backend:", err);
+    }
+}
+
 // ==========================================
-// 2. RENDERIZADO DEL CATÁLOGO (INTENCIONALMENTE CON innerHTML PARA XSS)
+// 2. RENDERIZADO DEL CATÁLOGO (CON innerHTML PARA STORED XSS)
 // ==========================================
 function renderProducts(list = products) {
     const grid = document.getElementById("productGrid");
@@ -106,8 +110,9 @@ function renderProducts(list = products) {
         return;
     }
 
-    // NOTA DE SEGURIDAD DEL PROYECTO:
-    // Se usa innerHTML sin escapar para permitir demostrar XSS almacenado en nombre/descripción
+    const activeUser = getActiveUser();
+    const canBuy = activeUser && (activeUser.rol === "comprador" || activeUser.rol === "administrador");
+
     grid.innerHTML = list.map(prod => `
         <article class="product-card">
             <img src="${prod.imagen}" alt="${prod.nombre}" class="product-img">
@@ -120,9 +125,13 @@ function renderProducts(list = products) {
                         <span class="product-price">$${Number(prod.precio).toFixed(2)}</span>
                         <span class="product-stock">Stock: ${prod.stock} uds.</span>
                     </div>
-                    <button class="btn-primary" onclick="addToCart(${prod.id})" ${prod.stock <= 0 ? 'disabled' : ''}>
-                        ${prod.stock > 0 ? 'Agregar' : 'Agotado'}
-                    </button>
+                    ${
+                        canBuy
+                            ? `<button class="btn-primary" onclick="addToCart(${prod.id})" ${prod.stock <= 0 ? 'disabled' : ''}>
+                                   ${prod.stock > 0 ? 'Agregar' : 'Agotado'}
+                               </button>`
+                            : `<a href="login.html" class="btn-outline" style="font-size: 0.85rem;">Inicia sesión para comprar</a>`
+                    }
                 </div>
             </div>
         </article>
@@ -169,6 +178,12 @@ function updateCartUI() {
 }
 
 window.addToCart = function(productId) {
+    const activeUser = getActiveUser();
+    if (!activeUser) {
+        window.location.href = "login.html";
+        return;
+    }
+
     const prod = products.find(p => p.id === productId);
     if (!prod || prod.stock <= 0) return;
 
@@ -188,63 +203,71 @@ window.addToCart = function(productId) {
         });
     }
 
-    saveState();
+    saveCart();
     updateCartUI();
 };
 
 window.removeFromCart = function(productId) {
     cart = cart.filter(item => item.id !== productId);
-    saveState();
+    saveCart();
     updateCartUI();
 };
 
-function generateInvoice() {
+async function generateInvoice() {
     const invoiceBox = document.getElementById("invoiceOutput");
-    if (!invoiceBox) return;
+    const activeUser = getActiveUser();
+    if (!invoiceBox || !activeUser) return;
 
     if (cart.length === 0) {
         alert("Agrega al menos un componente al carrito para generar la factura.");
         return;
     }
 
-    const facturaId = "FAC-" + Math.floor(100000 + Math.random() * 900000);
-    const fecha = new Date().toLocaleString("es-SV");
-    let total = 0;
+    try {
+        const res = await fetch("/api/facturar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ items: cart })
+        });
 
-    const rows = cart.map(item => {
-        const sub = item.precio * item.cantidad;
-        total += sub;
-
-        // Descontar stock en catálogo
-        const prod = products.find(p => p.id === item.id);
-        if (prod && prod.stock >= item.cantidad) {
-            prod.stock -= item.cantidad;
+        if (!res.ok) {
+            alert("Hubo un problema al procesar la factura en el servidor.");
+            return;
         }
 
-        return `• ${item.cantidad}x ${item.nombre} — $${sub.toFixed(2)}`;
-    }).join("<br>");
+        const facturaId = "FAC-" + Math.floor(100000 + Math.random() * 900000);
+        const fecha = new Date().toLocaleString("es-SV");
+        let total = 0;
 
-    invoiceBox.classList.remove("hidden");
-    invoiceBox.innerHTML = `
-        <strong>========================================</strong><br>
-        <strong>FACTURA COMERCIAL — HARDWARELAB</strong><br>
-        <strong>========================================</strong><br>
-        <strong>N° Factura:</strong> ${facturaId}<br>
-        <strong>Fecha:</strong> ${fecha}<br>
-        <strong>Rol activo:</strong> Comprador Autenticado<br>
-        ----------------------------------------<br>
-        <strong>Detalle de Compra:</strong><br>
-        ${rows}<br>
-        ----------------------------------------<br>
-        <strong>TOTAL FACTURADO: $${total.toFixed(2)} USD</strong><br>
-        <strong>========================================</strong>
-    `;
+        const rows = cart.map(item => {
+            const sub = item.precio * item.cantidad;
+            total += sub;
+            return `${item.cantidad}x ${item.nombre} — $${sub.toFixed(2)}`;
+        }).join("<br>");
 
-    cart = [];
-    saveState();
-    updateCartUI();
-    renderProducts();
-    renderAdminTables();
+        invoiceBox.classList.remove("hidden");
+        invoiceBox.innerHTML = `
+            <strong>========================================</strong><br>
+            <strong>FACTURA COMERCIAL — VEGAPUNKSYSTEMS</strong><br>
+            <strong>========================================</strong><br>
+            <strong>N° Factura:</strong> ${facturaId}<br>
+            <strong>Fecha:</strong> ${fecha}<br>
+            <strong>Cliente:</strong> ${activeUser.username} (${activeUser.email})<br>
+            ----------------------------------------<br>
+            <strong>Detalle de Compra:</strong><br>
+            ${rows}<br>
+            ----------------------------------------<br>
+            <strong>TOTAL FACTURADO: $${total.toFixed(2)} USD</strong><br>
+            <strong>========================================</strong>
+        `;
+
+        cart = [];
+        saveCart();
+        updateCartUI();
+        await loadProducts();
+    } catch (err) {
+        console.error("Error al generar factura:", err);
+    }
 }
 
 // ==========================================
@@ -263,6 +286,7 @@ function renderAdminTables() {
                 <td>$${Number(p.precio).toFixed(2)}</td>
                 <td>${p.stock}</td>
                 <td>
+                    <button class="btn-outline" onclick="editProduct(${p.id})">Editar</button>
                     <button class="btn-outline" onclick="restockProduct(${p.id})">+ Stock</button>
                     <button class="btn-danger" onclick="deleteProduct(${p.id})">Eliminar</button>
                 </td>
@@ -286,11 +310,17 @@ function renderAdminTables() {
     }
 }
 
-window.deleteProduct = function(id) {
-    products = products.filter(p => p.id !== id);
-    saveState();
-    renderProducts();
-    renderAdminTables();
+window.editProduct = function(id) {
+    const p = products.find(prod => prod.id === id);
+    const form = document.getElementById("adminProductForm");
+    if (!p || !form) return;
+
+    form.classList.remove("hidden");
+    document.getElementById("editProdId").value = p.id;
+    document.getElementById("editProdNombre").value = p.nombre;
+    document.getElementById("editProdCategoria").value = p.categoria;
+    document.getElementById("editProdPrecio").value = p.precio;
+    document.getElementById("editProdStock").value = p.stock;
 };
 
 window.restockProduct = function(id) {
@@ -303,10 +333,9 @@ window.restockProduct = function(id) {
     }
 };
 
-window.deleteUser = function(id) {
-    users = users.filter(u => u.id !== id);
-    saveState();
-    renderAdminTables();
+window.deleteUser = async function(id) {
+    await fetch(`/api/usuarios/${id}`, { method: "DELETE" });
+    await loadUsers();
 };
 
 window.editUser = function(id) {
@@ -315,6 +344,7 @@ window.editUser = function(id) {
     document.getElementById("editUserId").value = u.id;
     document.getElementById("adminUsername").value = u.username;
     document.getElementById("adminEmail").value = u.email;
+    document.getElementById("adminPassword").value = "";
     document.getElementById("adminUserRole").value = u.rol;
     document.getElementById("saveUserBtn").textContent = "Actualizar Usuario";
 };
@@ -323,9 +353,18 @@ window.editUser = function(id) {
 // 5. EVENTOS E INICIALIZACIÓN
 // ==========================================
 document.addEventListener("DOMContentLoaded", () => {
-    renderProducts();
+    enforceRoleAccess();
+    loadProducts();
     updateCartUI();
-    renderAdminTables();
+
+    // Botón de Cerrar Sesión
+    const logoutBtn = document.getElementById("logoutBtn");
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", () => {
+            localStorage.removeItem("hw_active_user");
+            window.location.href = "index.html";
+        });
+    }
 
     // Filtros de categoría
     const filterBtns = document.querySelectorAll(".filter-btn");
@@ -343,108 +382,118 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // Buscador (Sin sanitización para permitir reflejar búsquedas en el DOM)
+    // Buscador conectado a MySQL (Permite SQLi y XSS reflejado)
     const searchForm = document.getElementById("searchForm");
     if (searchForm) {
-        searchForm.addEventListener("submit", (e) => {
+        searchForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             const query = document.getElementById("searchInput").value.trim();
             const banner = document.getElementById("searchBanner");
 
             if (!query) {
                 banner.classList.add("hidden");
-                renderProducts(products);
+                await loadProducts();
                 return;
             }
 
             banner.classList.remove("hidden");
-            // innerHTML deliberado para pruebas de XSS reflejado
             banner.innerHTML = `Resultados de búsqueda para: <strong>${query}</strong>`;
-
-            const filtered = products.filter(p =>
-                p.nombre.toLowerCase().includes(query.toLowerCase()) ||
-                p.descripcion.toLowerCase().includes(query.toLowerCase()) ||
-                p.categoria.toLowerCase().includes(query.toLowerCase())
-            );
-            renderProducts(filtered);
+            await loadProducts(query);
         });
     }
 
-    // Selector de Rol (Permite alternar entre Público, Comprador, Vendedor y Admin)
-    const roleSelector = document.getElementById("roleSelector");
-    if (roleSelector) {
-        roleSelector.addEventListener("change", (e) => {
-            const role = e.target.value;
-            const viewVendedor = document.getElementById("viewVendedor");
-            const viewAdmin = document.getElementById("viewAdmin");
+    // Formulario de Vendedor: Subida de Imagen Física con FormData y Multer
+    const sellerForm = document.getElementById("sellerProductForm");
+    if (sellerForm) {
+        sellerForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
 
-            viewVendedor.classList.add("hidden");
-            viewAdmin.classList.add("hidden");
+            const fileInput = document.getElementById("prodImagen");
+            if (!fileInput.files || !fileInput.files[0]) {
+                alert("Por favor selecciona una imagen desde tu computadora.");
+                return;
+            }
 
-            if (role === "vendedor") {
-                viewVendedor.classList.remove("hidden");
-            } else if (role === "admin") {
-                viewVendedor.classList.remove("hidden");
-                viewAdmin.classList.remove("hidden");
+            const formData = new FormData();
+            formData.append("nombre", document.getElementById("prodNombre").value);
+            formData.append("categoria", document.getElementById("prodCategoria").value);
+            formData.append("descripcion", document.getElementById("prodDescripcion").value);
+            formData.append("precio", document.getElementById("prodPrecio").value);
+            formData.append("stock", document.getElementById("prodStock").value);
+            formData.append("imagen", fileInput.files[0]);
+
+            try {
+                const res = await fetch("/api/productos", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    alert("Producto e imagen guardados en el servidor exitosamente.");
+                    sellerForm.reset();
+                    await loadProducts();
+                } else {
+                    alert("Error: " + (data.error || "No se pudo guardar el producto."));
+                }
+            } catch (err) {
+                alert("Error de conexión con el servidor.");
             }
         });
     }
 
-    // Formulario de Vendedor (Carga de Producto)
-    const sellerForm = document.getElementById("sellerProductForm");
-    if (sellerForm) {
-        sellerForm.addEventListener("submit", (e) => {
+    // Formulario de Edición de Productos (Administrador CRUD)
+    const adminProductForm = document.getElementById("adminProductForm");
+    if (adminProductForm) {
+        adminProductForm.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const newProd = {
-                id: products.length ? Math.max(...products.map(p => p.id)) + 1 : 1,
-                nombre: document.getElementById("prodNombre").value,
-                categoria: document.getElementById("prodCategoria").value,
-                descripcion: document.getElementById("prodDescripcion").value,
-                precio: parseFloat(document.getElementById("prodPrecio").value),
-                stock: parseInt(document.getElementById("prodStock").value, 10),
-                imagen: document.getElementById("prodImagen").value
-            };
+            const id = document.getElementById("editProdId").value;
+            const nombre = document.getElementById("editProdNombre").value;
+            const categoria = document.getElementById("editProdCategoria").value;
+            const precio = document.getElementById("editProdPrecio").value;
+            const stock = document.getElementById("editProdStock").value;
 
-            products.unshift(newProd);
-            saveState();
-            renderProducts();
-            renderAdminTables();
-            sellerForm.reset();
-            alert("Producto agregado al catálogo exitosamente.");
+            await fetch(`/api/productos/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nombre, categoria, precio, stock })
+            });
+
+            adminProductForm.reset();
+            adminProductForm.classList.add("hidden");
+            await loadProducts();
         });
     }
 
     // Formulario CRUD de Usuarios (Administrador)
     const adminUserForm = document.getElementById("adminUserForm");
     if (adminUserForm) {
-        adminUserForm.addEventListener("submit", (e) => {
+        adminUserForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             const editId = document.getElementById("editUserId").value;
             const username = document.getElementById("adminUsername").value;
             const email = document.getElementById("adminEmail").value;
+            const password = document.getElementById("adminPassword").value;
             const rol = document.getElementById("adminUserRole").value;
 
             if (editId) {
-                const u = users.find(user => user.id === Number(editId));
-                if (u) {
-                    u.username = username;
-                    u.email = email;
-                    u.rol = rol;
-                }
+                await fetch(`/api/usuarios/${editId}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, email, password, rol })
+                });
                 document.getElementById("editUserId").value = "";
                 document.getElementById("saveUserBtn").textContent = "Guardar Usuario";
             } else {
-                users.push({
-                    id: users.length ? Math.max(...users.map(u => u.id)) + 1 : 1,
-                    username,
-                    email,
-                    rol
+                await fetch("/api/usuarios", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, email, password: password || "123456", rol })
                 });
             }
 
-            saveState();
-            renderAdminTables();
             adminUserForm.reset();
+            await loadUsers();
         });
     }
 
@@ -467,7 +516,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (clearCartBtn) {
         clearCartBtn.addEventListener("click", () => {
             cart = [];
-            saveState();
+            saveCart();
             updateCartUI();
         });
     }
@@ -475,7 +524,7 @@ document.addEventListener("DOMContentLoaded", () => {
         generateInvoiceBtn.addEventListener("click", generateInvoice);
     }
 
-    // Manejo de Login y Registro (Preparado para enviar a Express.js con fetch)
+    // Manejo de Login conectado a Express + MySQL
     const loginForm = document.getElementById("loginForm");
     if (loginForm) {
         loginForm.addEventListener("submit", async (e) => {
@@ -491,17 +540,89 @@ document.addEventListener("DOMContentLoaded", () => {
                     body: JSON.stringify({ username, password })
                 });
                 const data = await res.json();
+
                 if (res.ok) {
+                    localStorage.setItem("hw_active_user", JSON.stringify(data.usuario));
                     window.location.href = "index.html";
                 } else {
                     feedback.classList.remove("hidden");
                     feedback.textContent = data.error || "Credenciales inválidas";
                 }
             } catch (err) {
-                // Modo demostración local si el servidor Express aún no está corriendo
                 feedback.classList.remove("hidden");
-                feedback.textContent = "Modo vista previa local: redirigiendo al catálogo...";
-                setTimeout(() => window.location.href = "index.html", 900);
+                feedback.textContent = "Error al conectar con el servidor Express.";
+            }
+        });
+    }
+
+    // Manejo de Registro (@gmail.com) + Verificación de Código de 6 dígitos
+    const registerForm = document.getElementById("registerForm");
+    const verifyForm = document.getElementById("verifyForm");
+
+    if (registerForm) {
+        registerForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const username = document.getElementById("regUsername").value.trim();
+            const email = document.getElementById("regEmail").value.trim();
+            const password = document.getElementById("regPassword").value;
+            const feedback = document.getElementById("registerFeedback");
+
+            if (!email.toLowerCase().endsWith("@gmail.com")) {
+                feedback.classList.remove("hidden");
+                feedback.textContent = "Solo se permiten correos originales de Google (@gmail.com).";
+                return;
+            }
+
+            try {
+                const res = await fetch("/api/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, email, password })
+                });
+                const data = await res.json();
+
+                feedback.classList.remove("hidden");
+                if (res.ok) {
+                    pendingVerificationEmail = data.email;
+                    feedback.textContent = data.mensaje;
+                    registerForm.classList.add("hidden");
+                    if (verifyForm) verifyForm.classList.remove("hidden");
+                } else {
+                    feedback.textContent = data.error || "Error al registrar usuario.";
+                }
+            } catch (err) {
+                feedback.classList.remove("hidden");
+                feedback.textContent = "Error al conectar con el servidor.";
+            }
+        });
+    }
+
+    if (verifyForm) {
+        verifyForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const codigo = document.getElementById("verifyCodeInput").value.trim();
+            const feedback = document.getElementById("registerFeedback");
+
+            try {
+                const res = await fetch("/api/verify", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: pendingVerificationEmail, codigo })
+                });
+                const data = await res.json();
+
+                feedback.classList.remove("hidden");
+                if (res.ok) {
+                    feedback.textContent = data.mensaje;
+                    setTimeout(() => {
+                        window.location.href = "login.html";
+                    }, 1200);
+                } else {
+                    feedback.textContent = data.error || "Código inválido.";
+                }
+            } catch (err) {
+                feedback.classList.remove("hidden");
+                feedback.textContent = "Error al verificar el código.";
             }
         });
     }
