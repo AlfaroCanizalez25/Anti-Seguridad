@@ -323,14 +323,14 @@ window.editProduct = function(id) {
     document.getElementById("editProdStock").value = p.stock;
 };
 
-window.deleteProduct = async function(id) {
-    await fetch(`/api/productos/${id}`, { method: "DELETE" });
-    await loadProducts();
-};
-
-window.restockProduct = async function(id) {
-    await fetch(`/api/productos/${id}/stock`, { method: "PUT" });
-    await loadProducts();
+window.restockProduct = function(id) {
+    const prod = products.find(p => p.id === id);
+    if (prod) {
+        prod.stock += 1;
+        saveState();
+        renderProducts();
+        renderAdminTables();
+    }
 };
 
 window.deleteUser = async function(id) {
