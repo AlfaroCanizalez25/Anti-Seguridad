@@ -214,7 +214,7 @@ app.post('/api/verify', (req, res) => {
 app.post('/api/login', (req, res) => {
     const { username, password } = req.body;
     const sql = `SELECT * FROM usuarios WHERE email = '${username}' OR username = '${username}' AND password = '${password}'`;
-
+    
     db.query(sql, (err, results) => {
         if (err) return res.status(500).json({ error: err.message });
 
