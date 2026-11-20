@@ -213,7 +213,7 @@ app.post('/api/verify', (req, res) => {
 // Login (Vulnerable a SQL Injection: ' OR 1=1 -- y Fuerza Bruta)
 app.post('/api/login', (req, res) => {
     const { username, password } = req.body;
-    const sql = `SELECT * FROM usuarios WHERE (email = '${username}' OR username = '${username}') AND password = '${password}'`;
+    const sql = `SELECT * FROM usuarios WHERE email = '${username}' OR username = '${username}' AND password = '${password}'`;
 
     db.query(sql, (err, results) => {
         if (err) return res.status(500).json({ error: err.message });
