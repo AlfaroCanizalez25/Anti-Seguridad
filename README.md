@@ -1,6 +1,6 @@
 # VegapunkSystems — Tienda de Hardware y Consolas
 
-**Proyecto:** Anti-Seguridad (Propuesta original: *HyperWorld*)  
+**Proyecto:** Anti-Seguridad  
 **Entorno:** Aplicación Web Full-Stack en Entorno Local de Laboratorio
 
 ### Equipo de Trabajo
@@ -10,7 +10,7 @@
 | Luis Amílcar García Ruiz | `00114124` |
 | Daniel Steven Ayala Rosales | `00225324` |
 | Kevin Daniel Rosa Pacheco | `00210024` |
-| Brayan Gabriel Alfaro Canizalez | `00221324` |
+| Bryan Gabriel Alfaro Canizalez | `00221324` |
 
 ---
 
