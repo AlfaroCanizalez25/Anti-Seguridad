@@ -322,16 +322,35 @@ window.editProduct = function(id) {
     document.getElementById("editProdPrecio").value = p.precio;
     document.getElementById("editProdStock").value = p.stock;
 };
-
-window.restockProduct = function(id) {
-    const prod = products.find(p => p.id === id);
-    if (prod) {
-        prod.stock += 1;
-        saveState();
-        renderProducts();
-        renderAdminTables();
+window.deleteProduct = async function(id) {
+    if (!confirm("¿Estás seguro de eliminar este producto?")) return;
+    try {
+        const res = await fetch(`/api/productos/${id}`, { method: "DELETE" });
+        if (res.ok) {
+            await loadProducts();
+        } else {
+            const errData = await res.json().catch(() => ({}));
+            alert(errData.error || "No se pudo eliminar el producto.");
+        }
+    } catch (err) {
+        console.error("Error eliminando producto:", err);
+        alert("Error de conexión al eliminar el producto.");
     }
 };
+
+window.restockProduct = async function(id) {
+    try {
+        const res = await fetch(`/api/productos/${id}/stock`, { method: "PUT" });
+        if (res.ok) {
+            await loadProducts();
+        } else {
+            alert("No se pudo actualizar el stock.");
+        }
+    } catch (err) {
+        console.error("Error sumando stock:", err);
+    }
+};
+
 
 window.deleteUser = async function(id) {
     await fetch(`/api/usuarios/${id}`, { method: "DELETE" });
@@ -496,6 +515,7 @@ document.addEventListener("DOMContentLoaded", () => {
             await loadUsers();
         });
     }
+    
 
     // Modal del Carrito y Factura
     const cartBtn = document.getElementById("cartBtn");

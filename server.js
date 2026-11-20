@@ -56,6 +56,13 @@ const GMAIL_APP_PASS = 'TU_CONTRASENA_DE_APLICACION';
 const ADMIN_EMAILS = ['luis@gmail.com', GMAIL_USER.toLowerCase()];
 const VENDOR_EMAILS = ['kikuchi@gmail.com', 'danny@gmail.com', 'pacheco@gmail.com'];
 
+function getRoleByEmail(email) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    if (ADMIN_EMAILS.includes(cleanEmail)) return 'administrador';
+    if (VENDOR_EMAILS.includes(cleanEmail)) return 'vendedor';
+    return 'comprador';
+}
+
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
@@ -156,13 +163,7 @@ app.post('/api/register', (req, res) => {
     }
 
     // Asignar rol estrictamente según el correo electrónico
-    let rolAsignado = 'comprador';
-    if (ADMIN_EMAILS.includes(cleanEmail)) {
-        rolAsignado = 'administrador';
-    } else if (VENDOR_EMAILS.includes(cleanEmail)) {
-        rolAsignado = 'vendedor';
-    }
-
+    const rolAsignado = getRoleByEmail(cleanEmail);
     const codigo = Math.floor(100000 + Math.random() * 900000).toString();
 
     const sql = `INSERT INTO usuarios (username, email, password, rol, codigo_verificacion, verificado) 
@@ -222,12 +223,16 @@ app.post('/api/login', (req, res) => {
             if (!usuario.verificado) {
                 return res.status(403).json({ error: 'Tu cuenta aún no ha sido verificada. Revisa tu correo @gmail.com.' });
             }
+
+            // Sincronizar rol oficial según el correo registrado en BD
+            const rolOficial = getRoleByEmail(usuario.email);
+
             res.json({
                 usuario: {
                     id: usuario.id,
                     username: usuario.username,
                     email: usuario.email,
-                    rol: usuario.rol
+                    rol: rolOficial
                 }
             });
         } else {
@@ -247,9 +252,12 @@ app.get('/api/usuarios', (req, res) => {
 });
 
 app.post('/api/usuarios', (req, res) => {
-    const { username, email, password, rol } = req.body;
+    const { username, email, password } = req.body;
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const rolAsignado = getRoleByEmail(cleanEmail);
+
     const sql = `INSERT INTO usuarios (username, email, password, rol, verificado) 
-                 VALUES ('${username}', '${email}', '${password}', '${rol}', TRUE)`;
+                 VALUES ('${username}', '${cleanEmail}', '${password}', '${rolAsignado}', TRUE)`;
     db.query(sql, (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json({ id: result.insertId, mensaje: 'Usuario creado por el administrador' });
@@ -257,9 +265,12 @@ app.post('/api/usuarios', (req, res) => {
 });
 
 app.put('/api/usuarios/:id', (req, res) => {
-    const { username, email, password, rol } = req.body;
+    const { username, email, password } = req.body;
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const rolAsignado = getRoleByEmail(cleanEmail);
     const passClause = password ? `, password = '${password}'` : '';
-    const sql = `UPDATE usuarios SET username = '${username}', email = '${email}', rol = '${rol}' ${passClause} WHERE id = ${req.params.id}`;
+
+    const sql = `UPDATE usuarios SET username = '${username}', email = '${cleanEmail}', rol = '${rolAsignado}' ${passClause} WHERE id = ${req.params.id}`;
     db.query(sql, (err) => {
         if (err) return res.status(500).json({ error: err.message });
         res.json({ mensaje: 'Usuario actualizado' });
