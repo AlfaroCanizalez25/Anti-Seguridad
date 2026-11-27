@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vegapunk-Systems | Tienda de Hardware y Consolas</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Barra de Navegación -->
+    <header class="navbar">
+        <div class="nav-brand">
+            <a href="index.html">Vegapunk<span>Systems</span></a>
+        </div>
+
+        <!-- Buscador (Preparado para pruebas de SQLi / XSS) -->
+        <form id="searchForm" class="search-bar">
+            <input type="text" id="searchInput" name="q" placeholder="Buscar GPU, CPU, PS5, NVMe...">
+            <button type="submit">Buscar</button>
+        </form>
+
+        <!-- Controles de Autenticación (Sin selector manual de rol) -->
+        <div class="nav-actions">
+            <!-- Etiqueta que muestra quién inició sesión y su rol -->
+            <span id="userBadge" class="btn-outline hidden" style="pointer-events: none; border-color: transparent;"></span>
+
+            <!-- Carrito exclusivo para Compradores autenticados y Admin -->
+            <button id="cartBtn" class="btn-secondary hidden">
+                Carrito (<span id="cartCount">0</span>)
+            </button>
+
+            <!-- Botones para visitantes públicos -->
+            <a href="login.html" id="loginLink" class="btn-primary">Iniciar Sesión</a>
+            <a href="register.html" id="registerLink" class="btn-outline">Registro</a>
+
+            <!-- Botón para cerrar sesión -->
+            <button id="logoutBtn" class="btn-danger hidden">Cerrar Sesión</button>
+        </div>
+    </header>
+
+    <main class="main-container">
+
+        <!-- Aviso de búsqueda (útil para XSS reflejado) -->
+        <div id="searchBanner" class="search-banner hidden"></div>
+
+        <!-- ==========================================
+             SECCIÓN 1: CATÁLOGO (PÚBLICO Y COMPRADOR)
+             ========================================== -->
+        <section id="viewCatalogo">
+            <div class="section-header">
+                <h1>Catálogo de Hardware</h1>
+                <p>Componentes de alto rendimiento, equipos armados, consolas y almacenamiento.</p>
+            </div>
+
+            <!-- Filtros por categoría -->
+            <div class="category-filters" id="categoryFilters">
+                <button class="filter-btn active" data-category="Todos">Todos</button>
+                <button class="filter-btn" data-category="PC Armadas">PC Armadas</button>
+                <button class="filter-btn" data-category="Gráficas">Tarjetas Gráficas</button>
+                <button class="filter-btn" data-category="CPU">Procesadores (CPU)</button>
+                <button class="filter-btn" data-category="Consolas">Consolas</button>
+                <button class="filter-btn" data-category="Almacenamiento">SSD & NVMe</button>
+            </div>
+
+            <!-- Grid de Productos -->
+            <div id="productGrid" class="product-grid">
+                <!-- Se llena dinámicamente desde el backend MySQL -->
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SECCIÓN 2: VISTA DE VENDEDOR (SOLO KIKUCHI, DANNY, PACHECO Y ADMIN)
+             ========================================== -->
+        <section id="viewVendedor" class="panel-section hidden">
+            <div class="section-header">
+                <h2>Panel de Vendedor — Cargar Nuevo Producto</h2>
+                <p>Registra nuevos componentes o consolas subiendo la imagen directamente al servidor.</p>
+            </div>
+
+            <form id="sellerProductForm" class="card-form" enctype="multipart/form-data">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prodNombre">Nombre del Producto</label>
+                        <input type="text" id="prodNombre" name="nombre" placeholder="Ej. NVIDIA RTX 4070 Super 12GB" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="prodCategoria">Categoría</label>
+                        <select id="prodCategoria" name="categoria" required>
+                            <option value="PC Armadas">PC Armadas</option>
+                            <option value="Gráficas">Tarjetas Gráficas</option>
+                            <option value="CPU">Procesadores (CPU)</option>
+                            <option value="Consolas">Consolas</option>
+                            <option value="Almacenamiento">Almacenamiento</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="prodDescripcion">Descripción / Especificaciones (Sin sanitizar)</label>
+                    <textarea id="prodDescripcion" name="descripcion" rows="3" placeholder="Especificaciones técnicas del componente..." required></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prodPrecio">Precio ($ USD)</label>
+                        <input type="number" id="prodPrecio" name="precio" step="0.01" min="1" placeholder="599.99" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="prodStock">Stock Disponible</label>
+                        <input type="number" id="prodStock" name="stock" min="0" placeholder="10" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="prodImagen">Imagen del Producto (Archivo local)</label>
+                        <input type="file" id="prodImagen" name="imagen" accept="image/*" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary">Publicar Producto en Catálogo</button>
+            </form>
+        </section>
+
+        <!-- ==========================================
+             SECCIÓN 3: VISTA DE ADMINISTRADOR (SOLO LUIS)
+             ========================================== -->
+        <section id="viewAdmin" class="panel-section hidden">
+            <div class="section-header">
+                <h2>Panel de Administrador — Gestión Total (CRUD)</h2>
+                <p>Control exclusivo de inventario de productos y administración de cuentas de usuario.</p>
+            </div>
+
+            <!-- CRUD de Productos -->
+            <div class="admin-block">
+                <div class="block-header">
+                    <h3>Inventario de Productos (CRUD)</h3>
+                </div>
+
+                <!-- Formulario rápido para editar un producto existente -->
+                <form id="adminProductForm" class="inline-form hidden" style="margin-bottom: 15px;">
+                    <input type="hidden" id="editProdId">
+                    <input type="text" id="editProdNombre" placeholder="Nombre del producto" required>
+                    <select id="editProdCategoria" required>
+                        <option value="PC Armadas">PC Armadas</option>
+                        <option value="Gráficas">Tarjetas Gráficas</option>
+                        <option value="CPU">Procesadores (CPU)</option>
+                        <option value="Consolas">Consolas</option>
+                        <option value="Almacenamiento">Almacenamiento</option>
+                    </select>
+                    <input type="number" id="editProdPrecio" step="0.01" placeholder="Precio" required>
+                    <input type="number" id="editProdStock" placeholder="Stock" required>
+                    <button type="submit" class="btn-primary">Guardar Cambios</button>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th>Precio</th>
+                                <th>Stock</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminProductsTable">
+                            <!-- Dinámico desde MySQL -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- CRUD de Usuarios -->
+            <div class="admin-block">
+                <div class="block-header">
+                    <h3>Gestión de Usuarios (CRUD)</h3>
+                </div>
+                <form id="adminUserForm" class="inline-form">
+    <input type="hidden" id="editUserId">
+    <input type="text" id="adminUsername" placeholder="Nombre de usuario" required>
+    <input type="email" id="adminEmail" placeholder="usuario@gmail.com" required>
+    <input type="text" id="adminPassword" placeholder="Contraseña">
+    <button type="submit" class="btn-primary" id="saveUserBtn">Guardar Usuario</button>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Usuario</th>
+                                <th>Correo</th>
+                                <th>Rol</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminUsersTable">
+                            <!-- Dinámico desde MySQL -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==========================================
+         MODAL DE CARRITO Y GENERACIÓN DE FACTURA
+         ========================================== -->
+    <div id="cartModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Carrito de Compras y Facturación</h2>
+                <button id="closeCartBtn" class="close-btn">&times;</button>
+            </div>
+
+            <div id="cartItemsContainer" class="cart-items">
+                <!-- Productos seleccionados -->
+            </div>
+
+            <div class="cart-summary">
+                <strong>Total a Pagar: $<span id="cartTotal">0.00</span></strong>
+                <div class="cart-actions">
+                    <button id="clearCartBtn" class="btn-outline">Vaciar</button>
+                    <button id="generateInvoiceBtn" class="btn-primary">Generar Factura</button>
+                </div>
+            </div>
+
+            <!-- Contenedor de la Factura Generada -->
+            <div id="invoiceOutput" class="invoice-box hidden"></div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

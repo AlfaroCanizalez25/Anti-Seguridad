@@ -1,0 +1,6 @@
+node_modules
+.pnpm-store
+.git
+.gitignore
+public/uploads/*
+!public/uploads/.gitkeep
