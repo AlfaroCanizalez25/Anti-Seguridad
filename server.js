@@ -65,8 +65,8 @@ connectWithRetry();
 // ==========================================
 // CONFIGURACIÓN DE CORREOS Y ROLES POR CORREO
 // ==========================================
-const GMAIL_USER = 'TU_CORREO@gmail.com';
-const GMAIL_APP_PASS = 'TU_CONTRASENA_DE_APLICACION';
+const GMAIL_USER = process.env.GMAIL_USER || 'TU_CORREO@gmail.com';
+const GMAIL_APP_PASS = process.env.GMAIL_APP_PASS || 'TU_CONTRASENA_DE_APLICACION';
 
 // Lista blanca de correos para asignar roles automáticamente
 const ADMIN_EMAILS = ['luis@gmail.com', GMAIL_USER.toLowerCase()];
@@ -79,8 +79,14 @@ function getRoleByEmail(email) {
     return 'comprador';
 }
 
+const isSmtpConfigured =
+    GMAIL_USER !== 'TU_CORREO@gmail.com' &&
+    GMAIL_APP_PASS !== 'TU_CONTRASENA_DE_APLICACION';
+
 const transporter = nodemailer.createTransport({
     service: 'gmail',
+    connectionTimeout: 3000,
+    greetingTimeout: 3000,
     auth: {
         user: GMAIL_USER,
         pass: GMAIL_APP_PASS
@@ -189,6 +195,14 @@ app.post('/api/register', (req, res) => {
         if (err) return res.status(500).json({ error: err.message });
 
         console.log(`\n[VERIFICACIÓN GMAIL] Usuario: ${cleanEmail} | Rol: ${rolAsignado} | Código: ${codigo}\n`);
+
+        if (!isSmtpConfigured) {
+            return res.json({
+                requireVerification: true,
+                email: cleanEmail,
+                mensaje: `Código de 6 dígitos generado para ${cleanEmail}. En entorno local sin SMTP, consulta el código en los logs del servidor.`
+            });
+        }
 
         const mailOptions = {
             from: `"VegapunkSystems Seguridad" <${GMAIL_USER}>`,
