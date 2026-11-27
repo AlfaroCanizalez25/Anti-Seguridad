@@ -19,6 +19,7 @@ if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
 }
 
+app.use('/uploads', express.static(uploadDir));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const storage = multer.diskStorage({
@@ -33,18 +34,33 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-const db = mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: 'rootpassword',
-    database: 'hardware_store',
-    multipleStatements: true
+const db = mysql.createPool({
+    host: process.env.DB_HOST || 'localhost',
+    port: Number(process.env.DB_PORT || 3306),
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || 'rootpassword',
+    database: process.env.DB_NAME || 'hardware_store',
+    charset: 'utf8mb4',
+    multipleStatements: true,
+    waitForConnections: true,
+    connectionLimit: 10
 });
 
-db.connect(err => {
-    if (err) console.error('Error conectando a MySQL:', err.message);
-    else console.log('Conectado exitosamente a la base de datos MySQL (hardware_store)');
-});
+function connectWithRetry(retries = 15, delayMs = 3000) {
+    db.getConnection((err, connection) => {
+        if (err) {
+            console.error(`Error conectando a MySQL (${retries} reintentos restantes):`, err.message);
+            if (retries > 0) {
+                setTimeout(() => connectWithRetry(retries - 1, delayMs), delayMs);
+            }
+            return;
+        }
+        console.log('Conectado exitosamente a la base de datos MySQL (hardware_store)');
+        connection.release();
+    });
+}
+
+connectWithRetry();
 
 // ==========================================
 // CONFIGURACIÓN DE CORREOS Y ROLES POR CORREO
@@ -284,7 +300,14 @@ app.delete('/api/usuarios/:id', (req, res) => {
     });
 });
 
-const PORT = 3000;
+app.get('/api/health', (req, res) => {
+    db.query('SELECT 1 AS ok', (err) => {
+        if (err) return res.status(500).json({ status: 'error', error: err.message });
+        res.json({ status: 'ok' });
+    });
+});
+
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Servidor VegapunkSystems activo en http://localhost:${PORT}`);
 });
